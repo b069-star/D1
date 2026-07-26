@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="h-full bg-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>8/5 松山市自由活動指南 (手機精美版)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Mikan Flavor Chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet CSS & JS for Interactive Map Trajectory Navigation -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        mikan: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        },
+                        dogo: {
+                            50: '#f0f9ff',
+                            500: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            font-feature-settings: "palt";
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .active-tab {
+            color: #ea580c;
+            font-weight: 700;
+        }
+        .active-tab .tab-icon {
+            transform: translateY(-2px) scale(1.1);
+        }
+        /* Leaflet custom map markers styling */
+        .custom-map-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            border: 2px solid white;
+        }
+        .leaflet-container {
+            font-family: 'Noto Sans TC', sans-serif !important;
+            border-radius: 1rem;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="h-full font-sans antialiased text-slate-800 selection:bg-orange-200">
+
+    <!-- Mobile App View Container (Centered on desktop, full width on mobile) -->
+    <div class="max-w-md mx-auto min-h-full bg-slate-50 relative pb-28 border-x border-slate-200/80 shadow-2xl flex flex-col">
+
+        <!-- Top Status & Header Bar -->
+        <header class="sticky top-0 z-40 glass-header border-b border-slate-200/60 transition-all">
+            <!-- Top Weather & Date Bar -->
+            <div class="bg-gradient-to-r from-orange-500 to-amber-500 text-white px-4 py-1.5 flex justify-between items-center text-xs font-medium">
+                <div class="flex items-center gap-1.5">
+                    <span>🗓️ 8月5日 (三)</span>
+                    <span class="opacity-60">|</span>
+                    <span>☀️ 松山 29°C</span>
+                </div>
+                <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-[11px] backdrop-blur-sm">
+                    <span>✈️ BR110 預計抵達</span>
+                </div>
+            </div>
+
+            <!-- Main Title Bar -->
+            <div class="px-4 py-3 flex justify-between items-center">
+                <div>
+                    <h1 class="text-lg font-black tracking-tight text-slate-900 flex items-center gap-1.5">
+                        <span class="text-mikan-500">愛媛松山</span> 隨身旅伴
+                    </h1>
+                    <p class="text-[11px] text-slate-500 font-medium">Day 1 : 桃園 ✈️ 松山 ‧ 自由行指南</p>
+                </div>
+                <div class="bg-orange-100 text-orange-700 font-bold px-3 py-1 rounded-full text-xs border border-orange-200">
+                    🍊 自由活動全指南
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Sections Container -->
+        <main id="app-content" class="px-4 pt-4 flex-1 space-y-4">
+
+            <!-- TAB 1: 團體行程 (Itinerary) -->
+            <section id="itinerary-section" class="tab-content space-y-3">
+                <div class="bg-gradient-to-br from-orange-50 to-amber-50 p-3.5 rounded-2xl border border-orange-200/60 flex items-center justify-between">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-base">今天的核心行程</h2>
+                        <p class="text-xs text-slate-600">千年古湯、少爺音樂鐘與四國名城巡禮</p>
+                    </div>
+                    <span class="text-2xl">🏯</span>
+                </div>
+
+                <!-- Timeline Items -->
+                <div class="relative pl-3 border-l-2 border-orange-200 space-y-4 my-2">
+                    
+                    <!-- Spot 1 -->
+                    <div class="relative glass-card rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="absolute -left-[19px] top-4 w-3.5 h-3.5 rounded-full bg-mikan-500 border-2 border-white"></div>
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-[11px] font-bold text-mikan-600 bg-mikan-50 px-2 py-0.5 rounded-md">第一站 ‧ 景點</span>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">⏰ 08:30 - 17:00 (纜車)</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base mt-1">松山城 (城山公園)</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            搭乘纜車來回（可選單人吊椅 Chairlift），俯瞰松山市區美景。注意：本次不上天守閣。
+                        </p>
+                        <!-- Photo Spot Box -->
+                        <div class="mt-2.5 bg-amber-50/80 p-2.5 rounded-xl border border-amber-200/60 text-xs">
+                            <div class="font-bold text-amber-900 flex items-center gap-1">
+                                <span>📸 最佳拍照點與角度：</span>
+                            </div>
+                            <ul class="list-disc list-inside text-amber-800 text-[11px] mt-1 space-y-0.5">
+                                <li><strong>單人吊椅纜車上山中</strong>：雙腳懸空與後方松山街景合影。</li>
+                                <li><strong>二之丸史跡庭園</strong>：廣角向上仰拍宏偉的松山城石垣與天守角。</li>
+                            </ul>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
+                            <span class="text-[11px] text-slate-500">💡 吊椅纜車極具四國特色</span>
+                            <a href="https://maps.google.com/?cid=8812604245645393884" target="_blank" class="text-xs bg-slate-900 text-white px-3 py-1 rounded-lg font-medium flex items-center gap-1 active:scale-95">
+                                📍 Google 地圖
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Spot 2 -->
+                    <div class="relative glass-card rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="absolute -left-[19px] top-4 w-3.5 h-3.5 rounded-full bg-mikan-500 border-2 border-white"></div>
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-[11px] font-bold text-mikan-600 bg-mikan-50 px-2 py-0.5 rounded-md">第二站 ‧ 地標</span>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">⏰ 08:00 - 22:00</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base mt-1">少爺音樂鐘 (Botchan Clock)</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            位於道後溫泉車站前，每整點會有夏目漱石小說《少爺》人物跟隨音樂動態升起表演（假日每半小時增演）。
+                        </p>
+                        <!-- Photo Spot Box -->
+                        <div class="mt-2.5 bg-amber-50/80 p-2.5 rounded-xl border border-amber-200/60 text-xs">
+                            <div class="font-bold text-amber-900 flex items-center gap-1">
+                                <span>📸 最佳拍照點與角度：</span>
+                            </div>
+                            <ul class="list-disc list-inside text-amber-800 text-[11px] mt-1 space-y-0.5">
+                                <li><strong>整點音樂響起瞬間</strong>：正面向上記錄鐘體分層升起的機關運作。</li>
+                                <li><strong>與旁邊免費放生園足湯合影</strong>：將少爺鐘與蒸氣少爺列車同時入鏡。</li>
+                            </ul>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
+                            <span class="text-[11px] text-slate-500">♨️ 旁邊放生園可免費泡足湯</span>
+                            <a href="https://maps.google.com/?cid=14981880479153051024" target="_blank" class="text-xs bg-slate-900 text-white px-3 py-1 rounded-lg font-medium flex items-center gap-1 active:scale-95">
+                                📍 Google 地圖
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Spot 3 -->
+                    <div class="relative glass-card rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="absolute -left-[19px] top-4 w-3.5 h-3.5 rounded-full bg-mikan-500 border-2 border-white"></div>
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-[11px] font-bold text-mikan-600 bg-mikan-50 px-2 py-0.5 rounded-md">第三站 ‧ 必拍</span>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">⏰ 06:00 - 23:00 (外觀全天)</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base mt-1">道後溫泉本館 (外觀拍照)</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            《神隱少女》油屋原型參考地，擁有 3,000 年歷史的日本最古老溫泉，欣賞其雄偉木造三層樓外觀與夜間點燈。
+                        </p>
+                        <!-- Photo Spot Box -->
+                        <div class="mt-2.5 bg-amber-50/80 p-2.5 rounded-xl border border-amber-200/60 text-xs">
+                            <div class="font-bold text-amber-900 flex items-center gap-1">
+                                <span>📸 最佳拍照點與角度：</span>
+                            </div>
+                            <ul class="list-disc list-inside text-amber-800 text-[11px] mt-1 space-y-0.5">
+                                <li><strong>正面西北角廣場</strong>：最經典的《神隱少女》油屋宮崎駿風格斜側視角。</li>
+                                <li><strong>南側振鷺閣</strong>：抬頭側拍紅色玻璃與閣樓夜間點燈反射。</li>
+                            </ul>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
+                            <span class="text-[11px] text-slate-500">🛍️ 連接道後商店街入口</span>
+                            <a href="https://maps.google.com/?cid=8987449646452220281" target="_blank" class="text-xs bg-slate-900 text-white px-3 py-1 rounded-lg font-medium flex items-center gap-1 active:scale-95">
+                                📍 Google 地圖
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Hotel -->
+                    <div class="relative glass-card rounded-2xl p-4 shadow-sm border-l-4 border-l-blue-500">
+                        <div class="absolute -left-[19px] top-4 w-3.5 h-3.5 rounded-full bg-blue-500 border-2 border-white"></div>
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">今晚住宿</span>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">⏰ 入住 15:00 / 退房 10:00</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base mt-1">Comfort Hotel Matsuyama</h3>
+                        <p class="text-xs text-slate-600 mt-1">
+                            位在花園町通，距離松山市站步行僅 3 分鐘，自由活動的絕佳基地。
+                        </p>
+                        <div class="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
+                            <span class="text-[11px] text-slate-500">📍 花園町通中心點</span>
+                            <a href="https://maps.google.com/?cid=16209594589926418270" target="_blank" class="text-xs bg-blue-600 text-white px-3 py-1 rounded-lg font-medium flex items-center gap-1 active:scale-95">
+                                🗺️ 地圖
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- TAB 2: 道後美食與購物 (Gourmet & Shopping) -->
+            <section id="gourmet-section" class="tab-content hidden space-y-4">
+                <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-3.5 rounded-2xl border border-amber-200/60">
+                    <h2 class="font-bold text-slate-900 text-base">🍊 道後商店街美食與購物</h2>
+                    <p class="text-xs text-slate-600">道後ハイカラ通精選蜜柑甜點、布丁與今治毛巾</p>
+                </div>
+
+                <!-- 10 Factory Interactive Chart Card -->
+                <div class="glass-card rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded">必訪專賣店</span>
+                                <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">⏰ 09:00 - 19:00</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base mt-1">10 FACTORY 道後店</h3>
+                        </div>
+                        <a href="https://maps.google.com/?cid=7156924307115665270" target="_blank" class="text-xs text-orange-600 font-bold hover:underline">地圖 →</a>
+                    </div>
+                    <p class="text-xs text-slate-600">愛媛蜜柑品種豐富，點擊下圖氣泡可查看各品種酸甜度：</p>
+                    
+                    <!-- Chart container -->
+                    <div class="chart-container relative h-44 w-full bg-slate-50 rounded-xl p-2 border border-slate-100">
+                        <canvas id="mikanChart"></canvas>
+                    </div>
+
+                    <!-- Photo Spot -->
+                    <div class="bg-amber-50/80 p-2.5 rounded-xl border border-amber-200/60 text-xs">
+                        <span class="font-bold text-amber-900">📸 最佳拍照點：</span>
+                        <span class="text-amber-800 text-[11px]">透明三色蜜柑試飲組擺放在極簡木質展示牆前拍攝，顏色非常耀眼鮮艷！</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                        <div class="bg-orange-50/80 p-2 rounded-xl border border-orange-100">
+                            <div class="text-[10px] text-slate-400">人氣 No.1</div>
+                            <div class="text-xs font-bold text-orange-800">果汁試飲組</div>
+                        </div>
+                        <div class="bg-orange-50/80 p-2 rounded-xl border border-orange-100">
+                            <div class="text-[10px] text-slate-400">消暑推薦</div>
+                            <div class="text-xs font-bold text-orange-800">柑橘霜淇淋</div>
+                        </div>
+                        <div class="bg-orange-50/80 p-2 rounded-xl border border-orange-100">
+                            <div class="text-[10px] text-slate-400">口感濃郁</div>
+                            <div class="text-xs font-bold text-orange-800">新鮮果昔</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pudding & Desserts Grid -->
+                <div class="grid grid-cols-1 gap-3">
+                    
+                    <!-- Dogo Pudding -->
+                    <div class="glass-card rounded-2xl p-4 shadow-sm space-y-2">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                                <span>🍮 道後布丁 (道後ぷりん)</span>
+                            </h3>
+                            <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">⏰ 10:00 - 19:00</span>
+                        </div>
+                        <p class="text-xs text-slate-500">商店街排隊甜點，滑嫩質感搭配極緻柑橘果肉醬。</p>
+                        <!-- Photo Spot -->
+                        <div class="bg-amber-50/80 p-2 rounded-xl border border-amber-200/60 text-xs">
+                            <span class="font-bold text-amber-900">📸 最佳拍照點：</span>
+                            <span class="text-amber-800 text-[11px]">復古昭和溫泉貓咪壁畫前，一手拿布丁特寫！</span>
+                        </div>
+                        <div class="space-y-1.5 pt-1">
+                            <div class="flex justify-between text-xs p-1.5 bg-slate-50 rounded-lg">
+                                <span>🥇 原味牛奶布丁</span>
+                                <span class="font-bold text-orange-600">經典人氣</span>
+                            </div>
+                            <div class="flex justify-between text-xs p-1.5 bg-slate-50 rounded-lg">
+                                <span>🍊 愛媛蜜柑布丁</span>
+                                <span class="text-slate-500">含完整果肉層</span>
+                            </div>
+                            <div class="flex justify-between text-xs p-1.5 bg-slate-50 rounded-lg">
+                                <span>🍵 抹茶 / 🍓 季節限定</span>
+                                <span class="text-slate-400">約 ¥450~700</span>
+                            </div>
+                        </div>
+                        <div class="pt-1 text-right">
+                            <a href="https://maps.google.com/?cid=6992828841437985232" target="_blank" class="text-xs inline-block bg-slate-900 text-white px-3 py-1 rounded-lg font-medium active:scale-95">Google 地圖 →</a>
+                        </div>
+                    </div>
+
+                    <!-- YEN Sweets -->
+                    <div class="glass-card rounded-2xl p-4 shadow-sm space-y-2">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                                <span>🍯 菓子屋 艷 (YEN) 道後店</span>
+                            </h3>
+                            <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">⏰ 09:00 - 20:00</span>
+                        </div>
+                        <p class="text-xs text-slate-500">本館旁溫泉老舖風格外帶甜點店（全店禁菸）。</p>
+                        <!-- Photo Spot -->
+                        <div class="bg-amber-50/80 p-2 rounded-xl border border-amber-200/60 text-xs">
+                            <span class="font-bold text-amber-900">📸 最佳拍照點：</span>
+                            <span class="text-amber-800 text-[11px]">日式木造門面與微光暖簾前，拍攝古色古香的質感甜點。</span>
+                        </div>
+                        <div class="space-y-1.5 pt-1">
+                            <div class="flex justify-between text-xs p-1.5 bg-slate-50 rounded-lg">
+                                <span>🥇 杏仁豆腐 (招牌第一)</span>
+                                <span class="font-bold text-blue-600">¥430</span>
+                            </div>
+                            <div class="flex justify-between text-xs p-1.5 bg-slate-50 rounded-lg">
+                                <span>🥈 南瓜烤布丁</span>
+                                <span class="text-slate-600">¥460</span>
+                            </div>
+                            <div class="flex justify-between text-xs p-1.5 bg-slate-50 rounded-lg">
+                                <span>🥉 白桃布丁 (8月夏季限定)</span>
+                                <span class="text-slate-600">¥600</span>
+                            </div>
+                        </div>
+                        <div class="pt-1 text-right">
+                            <a href="https://maps.google.com/?cid=16024921935661642135" target="_blank" class="text-xs inline-block bg-slate-900 text-white px-3 py-1 rounded-lg font-medium active:scale-95">Google 地圖 →</a>
+                        </div>
+                    </div>
+
+                    <!-- Imabari Towel -->
+                    <div class="bg-gradient-to-r from-sky-50 to-blue-50 p-4 rounded-2xl border border-sky-100 space-y-2">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] font-bold bg-sky-200 text-sky-800 px-2 py-0.5 rounded">必買伴手禮</span>
+                                    <span class="text-[10px] font-semibold text-slate-500 bg-white px-2 py-0.5 rounded">⏰ 09:00 - 21:00</span>
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-sm mt-1">伊織 今治毛巾 道後本店</h3>
+                            </div>
+                            <a href="https://maps.google.com/?cid=16024921935661642135" target="_blank" class="text-xs bg-sky-600 text-white px-3 py-1.5 rounded-lg shrink-0 active:scale-95">
+                                📍 地圖
+                            </a>
+                        </div>
+                        <p class="text-xs text-slate-600">日本最高質感吸水毛巾、手帕與道後限定刺繡周邊。</p>
+                        <!-- Photo Spot -->
+                        <div class="bg-white/80 p-2 rounded-xl border border-sky-200/60 text-xs">
+                            <span class="font-bold text-sky-900">📸 最佳拍照點：</span>
+                            <span class="text-sky-800 text-[11px]">門口彩色毛巾展示牆與愛媛蜜柑刺繡毛巾特寫！</span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- TAB 3: 晚間自由行 & 實時地圖 (Evening Navigation) -->
+            <section id="evening-section" class="tab-content hidden space-y-4">
+                <div class="bg-gradient-to-br from-indigo-50 to-slate-100 p-3.5 rounded-2xl border border-indigo-100">
+                    <h2 class="font-bold text-slate-900 text-base">🌙 晚間自由行 ‧ 實時地圖導覽</h2>
+                    <p class="text-xs text-slate-600">以 Comfort Hotel 為起點的動態路線軌跡</p>
+                </div>
+
+                <!-- Interactive Leaflet Map Container -->
+                <div class="glass-card p-2 rounded-2xl shadow-sm space-y-2">
+                    <div id="map-container" class="h-60 w-full rounded-xl overflow-hidden shadow-inner border border-slate-200 z-10"></div>
+                    <div class="flex justify-between items-center text-[11px] text-slate-500 px-1">
+                        <span>🔴 起點: Comfort Hotel</span>
+                        <span id="map-route-legend">🔵 藍線: 行動軌跡 (步行)</span>
+                    </div>
+                </div>
+
+                <!-- Route Switcher Pills -->
+                <div class="flex gap-1.5 p-1 bg-slate-200/70 rounded-xl text-xs font-bold">
+                    <button onclick="switchRoute('C')" id="btn-route-C" class="route-btn flex-1 py-2 rounded-lg transition-all text-center">黃金路線: 晚餐➔高島屋➔超市</button>
+                    <button onclick="switchRoute('A')" id="btn-route-A" class="route-btn flex-1 py-2 rounded-lg transition-all text-center">路線 A: 洋樓散步</button>
+                    <button onclick="switchRoute('B')" id="btn-route-B" class="route-btn flex-1 py-2 rounded-lg transition-all text-center">路線 B: 僅晚餐</button>
+                </div>
+
+                <!-- Route Trajectory Details Container -->
+                <div id="route-display" class="space-y-3">
+                    <!-- Dynamic Route Items & Trajectory Steps Injected Here -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Fixed Bottom App Navigation Bar (3 Tabs Only) -->
+        <nav class="fixed bottom-0 max-w-md w-full bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-lg z-50 flex justify-around items-center py-2 px-3">
+            
+            <button onclick="switchTab('itinerary')" id="nav-btn-itinerary" class="flex-1 flex flex-col items-center gap-0.5 active-tab transition-all">
+                <span class="tab-icon text-lg transition-transform">🏯</span>
+                <span class="text-[10px] font-bold">團體行程</span>
+            </button>
+
+            <button onclick="switchTab('gourmet')" id="nav-btn-gourmet" class="flex-1 flex flex-col items-center gap-0.5 text-slate-400 transition-all">
+                <span class="tab-icon text-lg transition-transform">🍊</span>
+                <span class="text-[10px] font-bold">道後美食與購物</span>
+            </button>
+
+            <button onclick="switchTab('evening')" id="nav-btn-evening" class="flex-1 flex flex-col items-center gap-0.5 text-slate-400 transition-all">
+                <span class="tab-icon text-lg transition-transform">🌙</span>
+                <span class="text-[10px] font-bold">晚間路線地圖</span>
+            </button>
+
+        </nav>
+
+    </div>
+
+    <script>
+        // Comfort Hotel Coordinates
+        const HOTEL_COORDS = [33.8379268, 132.7614343];
+
+        // Evening Routes Data with GPS coordinates for live trajectory mapping
+        const routes = {
+            'A': {
+                title: '路線 A：萬翠莊與城山公園夜景散步',
+                desc: '漫步法國帝政風洋樓，遠眺點燈的松山城夜景。',
+                items: [
+                    {
+                        name: '萬翠莊 (Bansuisō)',
+                        coords: [33.8424389, 132.7681888],
+                        time: '🚶 步行約 18 分鐘 (1.2 km)',
+                        hours: '⏰ 09:00 - 18:00 (夜間外觀點燈可拍攝)',
+                        info: '建於 1922 年的古蹟洋樓，夜間點燈後散發法式優雅浪漫氣息。',
+                        photoSpot: '洋樓正前方花園斜向角，拍攝法式尖頂與溫馨黃色燈光。',
+                        link: 'https://www.google.com/maps/dir/Comfort+Hotel+Matsuyama/Bansuis%C5%8D/'
+                    },
+                    {
+                        name: '城山公園 (二之丸史跡庭園周邊)',
+                        coords: [33.844000, 132.763000],
+                        time: '🚶 步行約 15 分鐘',
+                        hours: '⏰ 公園全天開放 (天守閣不上城)',
+                        info: '夜間纜車未營運，但可在城山公園抬頭仰望夜間點燈的松山城天守閣。',
+                        photoSpot: '城山公園草坪區廣角仰拍山頂亮燈的天守閣。',
+                        link: 'https://maps.google.com/?cid=8812604245645393884'
+                    }
+                ]
+            },
+            'B': {
+                title: '路線 B：Comfort Hotel 周邊 5 分鐘美食晚餐',
+                desc: '飯店門口與周邊的花園町美饌選擇。',
+                items: [
+                    {
+                        name: '焼き鳥 松田 (日式串燒)',
+                        coords: [33.838593, 132.761326],
+                        time: '🚶 步行約 1 分鐘 (90m)',
+                        hours: '⏰ 17:00 - 23:00',
+                        info: '極具人氣的道地串燒與雞肉料理，適合體驗日式深夜居酒屋。',
+                        photoSpot: '現烤炭火串燒拼盤與日本地酒合影。',
+                        link: 'https://www.google.com/maps/dir/Comfort+Hotel+Matsuyama/%E7%84%BC%E3%81%8D%E9%B3%A5+%E6%9D%BE%E7%94%B0/'
+                    },
+                    {
+                        name: 'BURGER BULL (美式漢堡)',
+                        coords: [33.837136, 132.7620938],
+                        time: '🚶 步行約 3 分鐘 (190m)',
+                        hours: '⏰ 11:00 - 21:00',
+                        info: '肉汁豐富的多汁牛肉漢堡，花園町通 2 樓高評價美式餐廳。',
+                        photoSpot: '層疊厚切美式手作漢堡與美式復古裝潢。',
+                        link: 'https://www.google.com/maps/dir/Comfort+Hotel+Matsuyama/BURGER+BULL/'
+                    }
+                ]
+            },
+            'C': {
+                title: '黃金順暢路線：吃晚餐 ➔ 逛高島屋 ➔ 順逛超市採買',
+                desc: '先在飯店附近吃飽，再去高島屋逛街/看摩天輪，最後去超市買當季水果回飯店！',
+                items: [
+                    {
+                        name: '第一站：享用美食晚餐 (焼き鳥 松田 / BURGER BULL)',
+                        coords: [33.838593, 132.761326],
+                        time: '🚶 飯店出發 1~3 分鐘',
+                        hours: '⏰ 17:00 開始營業',
+                        info: '推薦先在 Comfort Hotel 附近吃現烤日式串燒「燒鳥松田」或美式漢堡「BURGER BULL」，填飽肚子後再輕鬆逛街。',
+                        photoSpot: '現烤日式串燒拼盤與特調飲品特寫。',
+                        link: 'https://www.google.com/maps/dir/Comfort+Hotel+Matsuyama/%E7%84%BC%E3%81%8D%E9%B3%A5+%E6%9D%BE%E7%94%B0/'
+                    },
+                    {
+                        name: '第二站：伊予鐵高島屋 (Iyotetsu Takashimaya) ⭐⭐⭐⭐⭐',
+                        coords: [33.8358, 132.7628],
+                        time: '🚶 從餐廳步行 2~3 分鐘',
+                        hours: '⏰ 10:00 - 19:00 (摩天輪營運至晚間)',
+                        info: '吃飽後逛高島屋！必逛地下食品街（便當/甜點/伴手禮）、UNIQLO、GU、Loft，頂樓搭乘標誌性觀景摩天輪「Kururin」。',
+                        photoSpot: '夜間亮燈的大型摩天輪全景與氣派百貨外觀。',
+                        link: 'https://maps.google.com/?cid=4185148587502576125'
+                    },
+                    {
+                        name: '第三站：Fuji Supermarket (富士超市) & 便利超商',
+                        coords: [33.835500, 132.761800],
+                        time: '🚶 高島屋旁邊 步行 1 分鐘',
+                        hours: '⏰ 超市營業至 22:00',
+                        info: '高島屋閉店後，順逛旁邊的大型在地超市，採買當季日本水蜜桃、麝香葡萄與愛媛蜜柑果汁，買完輕鬆步行 3~5 分鐘返回飯店。',
+                        photoSpot: '日本當季鮮甜水蜜桃與葡萄特價水果區。',
+                        link: 'https://maps.google.com/?cid=16209594589926418270'
+                    }
+                ]
+            }
+        };
+
+        let mapObj = null;
+        let mapMarkers = [];
+        let mapPolyline = null;
+
+        function initLeafletMap() {
+            if (mapObj) return;
+
+            const mapContainer = document.getElementById('map-container');
+            if (!mapContainer) return;
+
+            // Initialize Leaflet map centered at Comfort Hotel
+            mapObj = L.map('map-container', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView(HOTEL_COORDS, 15);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+            }).addTo(mapObj);
+
+            // Add zoom control at top right
+            L.control.zoom({ position: 'topright' }).addTo(mapObj);
+        }
+
+        function updateMapTrajectory(routeKey) {
+            if (!mapObj) initLeafletMap();
+
+            // Clear previous markers & polylines
+            mapMarkers.forEach(m => mapObj.removeLayer(m));
+            mapMarkers = [];
+            if (mapPolyline) {
+                mapObj.removeLayer(mapPolyline);
+            }
+
+            const data = routes[routeKey];
+            const waypoints = [HOTEL_COORDS];
+
+            // Hotel Icon (Red)
+            const hotelIcon = L.divIcon({
+                className: 'custom-map-pin bg-red-600',
+                html: '🏨',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            const hotelMarker = L.marker(HOTEL_COORDS, { icon: hotelIcon })
+                .bindPopup('<b>起點：Comfort Hotel Matsuyama</b>')
+                .addTo(mapObj);
+            mapMarkers.push(hotelMarker);
+
+            // Add markers for route destinations
+            data.items.forEach((item, idx) => {
+                waypoints.push(item.coords);
+                const spotIcon = L.divIcon({
+                    className: 'custom-map-pin bg-indigo-600',
+                    html: `${idx + 1}`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13]
+                });
+
+                const marker = L.marker(item.coords, { icon: spotIcon })
+                    .bindPopup(`<b>${item.name}</b><br><span style="font-size:11px;">${item.time}</span>`)
+                    .addTo(mapObj);
+                mapMarkers.push(marker);
+            });
+
+            // Draw route trajectory Polyline
+            mapPolyline = L.polyline(waypoints, {
+                color: '#4f46e5',
+                weight: 4,
+                opacity: 0.8,
+                dashArray: '6, 8'
+            }).addTo(mapObj);
+
+            // Fit map bounds to show all points
+            const bounds = L.latLngBounds(waypoints);
+            mapObj.fitBounds(bounds, { padding: [30, 30] });
+        }
+
+        // Navigation Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId + '-section').classList.remove('hidden');
+
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('active-tab');
+                btn.classList.add('text-slate-400');
+            });
+
+            const activeBtn = document.getElementById('nav-btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('active-tab');
+                activeBtn.classList.remove('text-slate-400');
+            }
+
+            if (tabId === 'gourmet') {
+                setTimeout(initCharts, 100);
+            } else if (tabId === 'evening') {
+                setTimeout(() => {
+                    initLeafletMap();
+                    if (mapObj) mapObj.invalidateSize();
+                    switchRoute('C');
+                }, 150);
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Evening Route Switcher with Trajectory Rendering
+        function switchRoute(routeKey) {
+            const data = routes[routeKey];
+            const display = document.getElementById('route-display');
+
+            document.querySelectorAll('.route-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+
+            const activeBtn = document.getElementById('btn-route-' + routeKey);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            // Update Leaflet Map Lines
+            updateMapTrajectory(routeKey);
+
+            let html = `
+                <div class="bg-indigo-50/80 p-3.5 rounded-xl border border-indigo-100 mb-2">
+                    <h4 class="font-bold text-indigo-900 text-xs">${data.title}</h4>
+                    <p class="text-[11px] text-indigo-700 mt-0.5">${data.desc}</p>
+                </div>
+            `;
+
+            data.items.forEach((item, index) => {
+                html += `
+                    <div class="glass-card rounded-2xl p-3.5 shadow-sm space-y-2">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">點位 ${index + 1}</span>
+                                <h5 class="font-bold text-slate-900 text-sm mt-1">${item.name}</h5>
+                            </div>
+                            <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">${item.time}</span>
+                        </div>
+                        
+                        <div class="text-[11px] text-slate-500 font-medium">${item.hours}</div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${item.info}</p>
+                        
+                        <!-- Photo Spot -->
+                        <div class="bg-amber-50/80 p-2 rounded-xl border border-amber-200/60 text-xs">
+                            <span class="font-bold text-amber-900">📸 最佳拍照點：</span>
+                            <span class="text-amber-800 text-[11px]">${item.photoSpot}</span>
+                        </div>
+
+                        ${item.link ? `
+                            <div class="pt-1 text-right">
+                                <a href="${item.link}" target="_blank" class="text-xs inline-block bg-slate-900 text-white px-3 py-1 rounded-lg font-medium active:scale-95">
+                                    📍 開啟 Google 實時導航 →
+                                </a>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            display.innerHTML = html;
+        }
+
+        // Chart.js Setup for Mikan Taste Comparison
+        let mikanChartObj = null;
+        function initCharts() {
+            if (mikanChartObj) return;
+            const canvas = document.getElementById('mikanChart');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            mikanChartObj = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [{
+                        label: '愛媛柑橘風味',
+                        data: [
+                            { x: 2, y: 9, r: 10, name: '溫州蜜柑 (最甜)' },
+                            { x: 8, y: 4, r: 9, name: '伊予柑 (微酸)' },
+                            { x: 5, y: 7, r: 11, name: '不知火 (甜酸平衡)' },
+                            { x: 4, y: 8, r: 8, name: '愛媛38號 (清甜)' },
+                            { x: 9, y: 3, r: 9, name: '河內晚柑 (清爽)' }
+                        ],
+                        backgroundColor: 'rgba(249, 115, 22, 0.65)',
+                        borderColor: 'rgba(234, 88, 12, 1)',
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { 
+                            title: { display: true, text: '酸度 ← 低 | 高 →', font: { size: 10 } },
+                            min: 0, max: 10,
+                            ticks: { display: false }
+                        },
+                        y: { 
+                            title: { display: true, text: '甜度 ← 低 | 高 →', font: { size: 10 } },
+                            min: 0, max: 10,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    return ctx.raw.name;
+                                }
+                            }
+                        },
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Initializer on Load
+        window.onload = () => {
+            // Default view
+        };
+    </script>
+</body>
+</html>
